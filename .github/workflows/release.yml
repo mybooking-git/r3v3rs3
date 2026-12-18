@@ -2,6 +2,7 @@ name: Upload Release Assets
 
 on:
   push:
+    branches: [main, custom]
     tags:
       - "v*"
   # A manual run builds the WebUI and all binaries and publishes nothing.
@@ -174,6 +175,15 @@ jobs:
         run: |
           tar -C "target/${{ matrix.target }}/release" -Jcvf r3-server-${{ matrix.target }}.tar.xz r3-server
           tar -C "target/${{ matrix.target }}/release" -zcvf r3-${{ matrix.target }}.tar.gz r3
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r3-server-${{ matrix.target }}
+          path: |
+            r3-server-${{ matrix.target }}.tar.xz
+            r3-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload archives
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -338,6 +348,13 @@ jobs:
         if: matrix.archive == 'zip'
         shell: pwsh
         run: Compress-Archive -Path "target/${{ matrix.target }}/release/r3.exe" -DestinationPath "r3-${{ matrix.target }}.zip"
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r3-${{ matrix.target }}
+          path: r3-${{ matrix.target }}.${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload the archive
         if: startsWith(github.ref, 'refs/tags/v') && matrix.archive == 'tar.gz'
         env:
