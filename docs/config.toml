@@ -1,5 +1,5 @@
 # The URL the site will be built for
-base_url = "https://r3v3rs3.keremgok.tr"
+base_url = "https://mybooking-git.github.io/r3v3rs3"
 
 title = "r3v3rs3: Reverse everything."
 
@@ -105,6 +105,6 @@ logo_path = "logo.svg"
 # The order of the sections in the menu and the page list: both sections have the same weight
 sections = ["tutorials", "reference"]
 menu = [
-    { title = "GitHub", link = "https://github.com/KilimcininKorOglu/r3v3rs3"}
+    { title = "GitHub", link = "https://github.com/mybooking-git/r3v3rs3"}
 ]
-repository_url = "https://github.com/KilimcininKorOglu/r3v3rs3"
+repository_url = "https://github.com/mybooking-git/r3v3rs3"

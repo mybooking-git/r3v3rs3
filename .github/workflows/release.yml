@@ -34,8 +34,13 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           awk -v v="$v" '$0 ~ "^## \\["v"\\]"{f=1;next} f&&/^## \[/{exit} f{print}' CHANGELOG.md > relnotes.md
-          test -s relnotes.md
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file relnotes.md --draft
+          if [ -s relnotes.md ]; then
+            notes=(--notes-file relnotes.md)
+          else
+            # Fork tags such as v3.9.4-custom have no matching CHANGELOG heading.
+            notes=(--generate-notes)
+          fi
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" "${notes[@]}" --draft
 
   # The WebUI is WebAssembly, so one build serves every target. The server jobs wait for it,
   # so the job first restores the WebUI that release-cache.yml built on main for the same
@@ -188,7 +193,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$GITHUB_REF_NAME" --clobber r3-server-${{ matrix.target }}.tar.xz r3-${{ matrix.target }}.tar.gz
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber r3-server-${{ matrix.target }}.tar.xz r3-${{ matrix.target }}.tar.gz
 
   # The main push already ran the Rust workflow for the code of this tag. The version bump and
   # docs commits on top of the newest code commit change no code, so a green Rust run of any of
@@ -230,28 +235,14 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+      MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Wait for the macOS archives
-        # `make release-macos` builds them on a Mac and uploads them to the draft (see binary-cli).
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: >-
-          .github/scripts/wait-for-assets.sh "$GITHUB_REF_NAME" 3600
-          r3-aarch64-apple-darwin.tar.gz r3-x86_64-apple-darwin.tar.gz
-      - name: Install minisign
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends minisign
-      - name: Write the signing key
-        env:
-          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: |
-          test -n "$MINISIGN_SECRET_KEY" || { echo "the MINISIGN_SECRET_KEY secret is empty" >&2; exit 1; }
-          printf '%s\n' "$MINISIGN_SECRET_KEY" > /tmp/minisign.key
-          chmod 600 /tmp/minisign.key
       - name: Download the release assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -259,23 +250,39 @@ jobs:
           mkdir assets
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --dir assets
           rm -f assets/SHA256SUMS assets/SHA256SUMS.minisig
-      - name: Sign the checksums
-        env:
-          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+      - name: Install minisign
+        if: env.MINISIGN_SECRET_KEY != ''
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends minisign
+      - name: Write the signing key
+        if: env.MINISIGN_SECRET_KEY != ''
+        run: |
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > /tmp/minisign.key
+          chmod 600 /tmp/minisign.key
+      - name: Compute and sign the checksums
         working-directory: assets
         run: |
           sha256sum --binary ./* > ../SHA256SUMS
-          # minisign reads the password from stdin, not from the environment.
-          printf '%s\n' "$MINISIGN_PASSWORD" | minisign -Sm ../SHA256SUMS -s /tmp/minisign.key
-          shred -u /tmp/minisign.key 2>/dev/null || rm -f /tmp/minisign.key
+          if [ -n "$MINISIGN_SECRET_KEY" ]; then
+            # minisign reads the password from stdin, not from the environment.
+            printf '%s\n' "$MINISIGN_PASSWORD" | minisign -Sm ../SHA256SUMS -s /tmp/minisign.key
+            shred -u /tmp/minisign.key 2>/dev/null || rm -f /tmp/minisign.key
+          else
+            echo "MINISIGN_SECRET_KEY is not configured; publishing unsigned checksums"
+          fi
       - name: Verify the signature
+        if: env.MINISIGN_SECRET_KEY != ''
         working-directory: assets
         # The same command that the release verification docs give the users.
         run: minisign -Vm ../SHA256SUMS -p "$GITHUB_WORKSPACE/dist/minisign.pub"
       - name: Upload the checksums
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS SHA256SUMS.minisig
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS
+      - name: Upload the signature
+        if: env.MINISIGN_SECRET_KEY != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS.minisig
       - name: Clean up the signing key
         if: always()
         run: |
@@ -359,14 +366,14 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && matrix.archive == 'tar.gz'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$GITHUB_REF_NAME" --clobber "r3-${{ matrix.target }}.tar.gz"
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber "r3-${{ matrix.target }}.tar.gz"
       - name: Upload the archive
         if: startsWith(github.ref, 'refs/tags/v') && matrix.archive == 'zip'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         shell: pwsh
-        run: gh release upload "$env:TAG" --clobber "r3-${{ matrix.target }}.zip"
+        run: gh release upload "$env:TAG" --repo "$env:GITHUB_REPOSITORY" --clobber "r3-${{ matrix.target }}.zip"
 
   publish:
     name: Publish release

@@ -33,10 +33,9 @@ env:
   # unread entry after 7 days on its own, so this only removes what the eviction missed.
   CACHE_IDLE_DAYS: 14
   # An artifact older than this many days is deleted, and an expired artifact is deleted
-  # regardless of its age, because it still occupies the quota until it is removed. Both
-  # upload steps of the repository set retention-days: 1, so this only removes an artifact
-  # that outlived its own retention.
-  ARTIFACT_RETENTION_DAYS: 1
+  # regardless of its age, because it still occupies the quota until it is removed. The build
+  # artifacts keep a 7-day retention, while the webui intermediate expires after 1 day.
+  ARTIFACT_RETENTION_DAYS: 7
 
 jobs:
   images:

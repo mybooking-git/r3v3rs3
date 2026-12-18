@@ -25,7 +25,7 @@ on:
     # GitHub's 7-day eviction without building.
     - cron: "23 2 * * *"
   push:
-    branches: [main]
+    branches: [main, custom]
     # A dependency or toolchain change gives a new key; warm it before the next release.
     # A source change of a library crate needs the release build of that commit in the cache.
     paths:
