@@ -40,7 +40,7 @@ jobs:
             # Fork tags such as v3.9.4-custom have no matching CHANGELOG heading.
             notes=(--generate-notes)
           fi
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" "${notes[@]}" --draft
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" "${notes[@]}" --draft
 
   # The WebUI is WebAssembly, so one build serves every target. The server jobs wait for it,
   # so the job first restores the WebUI that release-cache.yml built on main for the same
@@ -294,7 +294,7 @@ jobs:
   # Because it embeds no WebUI, all of these builds run in parallel immediately without waiting for webui.
   # The two macOS archives are not built here: GitHub's macOS runners often stay unassigned for
   # 15 minutes and a cancelled job deleted the whole draft, so `make release-macos` builds them on
-  # a Mac and uploads them to the draft, and the sign job waits for them.
+  # a Mac and uploads them to the draft.
   binary-cli:
     name: Upload Release Assets (r3v3rs3-cli, ${{ matrix.target }})
     if: always() && (needs.release.result == 'success' || needs.release.result == 'skipped')
