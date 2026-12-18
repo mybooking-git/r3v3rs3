@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="1200" height="800" preserveAspectRatio="xMidYMid meet">
+    <path fill="#de2910" d="M0 0h900v600H0z" />
+    <path fill="#ffde00" d="M150 150l37 113-96-70h119l-96 70z" />
+    <path fill="#ffde00" d="M300 60l12 38-32-23h40l-32 23z" />
+    <path fill="#ffde00" d="M360 120l12 38-32-23h40l-32 23z" />
+    <path fill="#ffde00" d="M360 240l12 38-32-23h40l-32 23z" />
+    <path fill="#ffde00" d="M300 300l12 38-32-23h40l-32 23z" />
+</svg>

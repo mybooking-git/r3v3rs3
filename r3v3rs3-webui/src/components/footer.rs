@@ -62,7 +62,7 @@ pub fn footer() -> Html {
 
 fn docs_url(locale: Locale) -> &'static str {
     match locale {
-        Locale::En => DOCS_URL_EN,
+        Locale::En | Locale::Zh => DOCS_URL_EN,
         Locale::Tr => DOCS_URL_TR,
     }
 }
@@ -80,5 +80,6 @@ mod tests {
     fn docs_url_follows_locale() {
         assert_eq!(docs_url(Locale::En), "https://r3v3rs3.keremgok.tr/");
         assert_eq!(docs_url(Locale::Tr), "https://r3v3rs3.keremgok.tr/tr/");
+        assert_eq!(docs_url(Locale::Zh), "https://r3v3rs3.keremgok.tr/");
     }
 }

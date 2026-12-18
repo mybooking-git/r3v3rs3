@@ -20,15 +20,17 @@ pub enum Locale {
     #[default]
     En,
     Tr,
+    Zh,
 }
 
 impl Locale {
-    pub const ALL: [Locale; 2] = [Locale::En, Locale::Tr];
+    pub const ALL: [Locale; 3] = [Locale::En, Locale::Tr, Locale::Zh];
 
     pub fn code(self) -> &'static str {
         match self {
             Self::En => "en",
             Self::Tr => "tr",
+            Self::Zh => "zh",
         }
     }
 
@@ -139,16 +141,18 @@ fn field_text(value: &Value) -> String {
 }
 
 fn table(locale: Locale) -> &'static Table {
-    static TABLES: OnceLock<[Table; 2]> = OnceLock::new();
+    static TABLES: OnceLock<[Table; 3]> = OnceLock::new();
     let tables = TABLES.get_or_init(|| {
         [
             parse(include_str!("../locales/en.json")),
             parse(include_str!("../locales/tr.json")),
+            parse(include_str!("../locales/zh.json")),
         ]
     });
     match locale {
         Locale::En => &tables[0],
         Locale::Tr => &tables[1],
+        Locale::Zh => &tables[2],
     }
 }
 
@@ -168,6 +172,7 @@ mod tests {
         match locale {
             Locale::En => include_str!("../locales/en.json"),
             Locale::Tr => include_str!("../locales/tr.json"),
+            Locale::Zh => include_str!("../locales/zh.json"),
         }
     }
 
@@ -500,6 +505,7 @@ mod tests {
     #[test]
     fn text_falls_back_to_english_and_then_to_the_key() {
         assert_eq!(Locale::Tr.t("login.title"), "Giriş Yap");
+        assert_eq!(Locale::Zh.t("login.title"), "登录");
         assert_eq!(Locale::En.t("login.title"), "Sign In");
         assert_eq!(Locale::Tr.t("missing.key"), "missing.key");
         assert_eq!(
@@ -512,6 +518,7 @@ mod tests {
     fn preferences_are_read_from_the_cookie_header() {
         let header = "r3v3rs3_session=abc; r3v3rs3_lang=tr; r3v3rs3_theme=dark";
         assert_eq!(Locale::from_cookie_header(header), Locale::Tr);
+        assert_eq!(Locale::from_cookie_header("r3v3rs3_lang=zh"), Locale::Zh);
         assert_eq!(Theme::from_cookie_header(header), Theme::Dark);
         assert_eq!(Locale::from_cookie_header("r3v3rs3_lang=xx"), Locale::En);
         assert_eq!(Theme::from_cookie_header(""), Theme::System);

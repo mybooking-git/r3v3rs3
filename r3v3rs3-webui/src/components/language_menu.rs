@@ -42,6 +42,7 @@ fn native_name(locale: Locale) -> &'static str {
     match locale {
         Locale::En => "English",
         Locale::Tr => "Türkçe",
+        Locale::Zh => "简体中文",
     }
 }
 
@@ -49,6 +50,7 @@ fn flag(locale: Locale) -> Html {
     let src = match locale {
         Locale::En => "/assets/flags/gb.svg",
         Locale::Tr => "/assets/flags/tr.svg",
+        Locale::Zh => "/assets/flags/cn.svg",
     };
     // The width and the height attributes keep the box fixed in every browser, and the
     // SVG fits itself into that box, so no flag is cropped.

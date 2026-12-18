@@ -28,7 +28,8 @@
         // color after the first paint. src/preferences.rs applies the values that the user selects.
         (function () {
             var lang = document.cookie.match(/(?:^|;\s*)r3v3rs3_lang=([a-z]+)/);
-            document.documentElement.lang = lang && lang[1] === "tr" ? "tr" : "en";
+            var supported = { en: true, tr: true, zh: true };
+            document.documentElement.lang = lang && supported[lang[1]] ? lang[1] : "en";
             var query = window.matchMedia("(prefers-color-scheme: dark)");
             function apply() {
                 var match = document.cookie.match(/(?:^|;\s*)r3v3rs3_theme=([a-z]+)/);
